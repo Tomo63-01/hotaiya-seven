@@ -274,10 +274,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     transition:background .2s;
   }
   .submit-btn:hover{background:var(--navy-2);}
+  .submit-btn:disabled{opacity:.7;cursor:wait;}
+  .hp{position:absolute;left:-9999px;height:0;width:0;overflow:hidden;}
   .form-note{font-size:.78rem;color:var(--text-soft);margin-top:14px;text-align:center;}
   #formMsg{display:none;margin-bottom:18px;padding:12px 14px;border-radius:5px;font-size:.88rem;}
   #formMsg.show{display:block;}
   #formMsg.ok{background:#eef7ee;color:#2e6b2e;border:1px solid #c9e5c9;}
+  #formMsg.err{background:#fdeeee;color:#8b2c2c;border:1px solid #f0c4c4;}
 
   /* Footer */
   footer{background:var(--navy);color:#aab3c2;padding:48px 24px 28px;}
@@ -546,16 +549,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <p>クリアランスのご相談・お見積りは無料です。お気軽にお問い合わせください。</p>
     </div>
     <div class="contact-wrap">
-      <div id="formMsg" class="ok"></div>
+      <div id="formMsg"></div>
       <form id="contactForm">
+        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="two-col">
           <div class="form-row">
             <label for="name">お名前 <span style="color:#c0392b">*</span></label>
             <input type="text" id="name" name="name" required>
           </div>
           <div class="form-row">
-            <label for="company">会社名</label>
-            <input type="text" id="company" name="company">
+            <label for="companyName">会社名</label>
+            <input type="text" id="companyName" name="company">
           </div>
         </div>
         <div class="two-col">
@@ -589,8 +593,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <label for="message">お問い合わせ詳細 <span style="color:#c0392b">*</span></label>
           <textarea id="message" name="message" required placeholder="使用したい素材・媒体・利用期間などをご記入ください"></textarea>
         </div>
-        <button type="submit" class="submit-btn">送信する</button>
-        <p class="form-note">送信ボタンを押すとお使いのメールソフトが起動し、内容が入力された状態でメールを送信できます。</p>
+        <button type="submit" class="submit-btn" id="submitBtn">送信する</button>
+        <p class="form-note">送信内容はホームページから kudo.hotei7@gmail.com へ直接届きます。メールソフトの起動は不要です。</p>
       </form>
     </div>
   </div>
@@ -622,28 +626,68 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   const form = document.getElementById('contactForm');
   const formMsg = document.getElementById('formMsg');
+  const submitBtn = document.getElementById('submitBtn');
+  const CONTACT_EMAIL = 'kudo.hotei7@gmail.com';
+
+  function showFormMsg(text, ok){
+    formMsg.textContent = text;
+    formMsg.classList.add('show');
+    formMsg.classList.toggle('ok', ok);
+    formMsg.classList.toggle('err', !ok);
+  }
+
   form.addEventListener('submit', function(e){
     e.preventDefault();
-    const name = document.getElementById('name').value;
-    const company = document.getElementById('company').value;
-    const email = document.getElementById('email').value;
-    const tel = document.getElementById('tel').value;
+    const honey = form.querySelector('[name="_honey"]');
+    if (honey && honey.value) return;
+
+    const name = document.getElementById('name').value.trim();
+    const company = document.getElementById('companyName').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const tel = document.getElementById('tel').value.trim();
     const category = document.getElementById('category').value;
-    const message = document.getElementById('message').value;
+    const message = document.getElementById('message').value.trim();
 
-    const subject = encodeURIComponent('【お問い合わせ】' + category);
-    const body = encodeURIComponent(
-      'お名前: ' + name + '\n' +
-      '会社名: ' + company + '\n' +
-      'メール: ' + email + '\n' +
-      '電話番号: ' + tel + '\n' +
-      'お問い合わせ内容: ' + category + '\n\n' +
-      '詳細:\n' + message
-    );
-    window.location.href = 'mailto:kudo.hotei7@gmail.com?subject=' + subject + '&body=' + body;
+    const payload = new FormData();
+    payload.append('name', name);
+    payload.append('email', email);
+    payload.append('company', company || '(未記入)');
+    payload.append('tel', tel || '(未記入)');
+    payload.append('category', category);
+    payload.append('message', message);
+    payload.append('_subject', '【お問い合わせ】' + category);
+    payload.append('_template', 'table');
+    payload.append('_captcha', 'false');
+    payload.append('_replyto', email);
 
-    formMsg.textContent = 'メールソフトを起動しました。内容をご確認のうえ送信してください。';
-    formMsg.classList.add('show');
+    submitBtn.disabled = true;
+    submitBtn.textContent = '送信中...';
+
+    fetch('https://formsubmit.co/ajax/' + CONTACT_EMAIL, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: payload
+    })
+    .then(function(res){ return res.json(); })
+    .then(function(data){
+      var ok = data.success === 'true' || data.success === true;
+      var needsActivation = String(data.message || '').indexOf('Activation') !== -1;
+      if (ok) {
+        showFormMsg('送信しました。内容を確認のうえ、ご連絡いたします。', true);
+        form.reset();
+      } else if (needsActivation) {
+        showFormMsg('初回設定のため、' + CONTACT_EMAIL + ' に確認メールを送りました。メール内のリンクをクリックすると、以降のお問い合わせが届きます。', true);
+      } else {
+        throw new Error(data.message || '送信に失敗しました');
+      }
+    })
+    .catch(function(){
+      showFormMsg('送信できませんでした。時間をおいて再度お試しいただくか、' + CONTACT_EMAIL + ' まで直接ご連絡ください。', false);
+    })
+    .finally(function(){
+      submitBtn.disabled = false;
+      submitBtn.textContent = '送信する';
+    });
   });
 </script>
 
