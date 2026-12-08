@@ -546,12 +546,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="section-head">
       <span class="eyebrow">CONTACT</span>
       <h2>お問い合わせ</h2>
-      <p>クリアランスのご相談・お見積りは無料です。お気軽にお問い合わせください。</p>
+      <p>各種ご相談・お見積りは無料です。お気軽にお問い合わせください。</p>
     </div>
     <div class="contact-wrap">
       <div id="formMsg"></div>
-      <form id="contactForm">
-        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <form id="contactForm" action="https://formspree.io/f/mgayvnpb" method="POST">
+        <input type="text" name="_gotcha" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="two-col">
           <div class="form-row">
             <label for="name">お名前 <span style="color:#c0392b">*</span></label>
@@ -628,6 +628,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   const formMsg = document.getElementById('formMsg');
   const submitBtn = document.getElementById('submitBtn');
   const CONTACT_EMAIL = 'kudo.hotei7@gmail.com';
+  const FORM_ENDPOINT = 'https://formspree.io/f/mgayvnpb';
 
   function showFormMsg(text, ok){
     formMsg.textContent = text;
@@ -638,7 +639,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   form.addEventListener('submit', function(e){
     e.preventDefault();
-    const honey = form.querySelector('[name="_honey"]');
+    const honey = form.querySelector('[name="_gotcha"]');
     if (honey && honey.value) return;
 
     const name = document.getElementById('name').value.trim();
@@ -656,30 +657,33 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     payload.append('category', category);
     payload.append('message', message);
     payload.append('_subject', '【お問い合わせ】' + category);
-    payload.append('_template', 'table');
-    payload.append('_captcha', 'false');
     payload.append('_replyto', email);
 
     submitBtn.disabled = true;
     submitBtn.textContent = '送信中...';
 
-    fetch('https://formsubmit.co/ajax/' + CONTACT_EMAIL, {
+    fetch(FORM_ENDPOINT, {
       method: 'POST',
       headers: { 'Accept': 'application/json' },
       body: payload
     })
-    .then(function(res){ return res.json(); })
-    .then(function(data){
-      var ok = data.success === 'true' || data.success === true;
-      var needsActivation = String(data.message || '').indexOf('Activation') !== -1;
-      if (ok) {
+    .then(function(res){ return res.text().then(function(text){ return { res: res, text: text }; }); })
+    .then(function(result){
+      var data = {};
+      try { data = JSON.parse(result.text); } catch (err) {
+        throw new Error('bad_response');
+      }
+      if (result.res.ok && data.ok) {
         showFormMsg('送信しました。内容を確認のうえ、ご連絡いたします。', true);
         form.reset();
-      } else if (needsActivation) {
-        showFormMsg('初回設定のため、' + CONTACT_EMAIL + ' に確認メールを送りました。メール内のリンクをクリックすると、以降のお問い合わせが届きます。', true);
-      } else {
-        throw new Error(data.message || '送信に失敗しました');
+        return;
       }
+      var next = data.next;
+      if (next && String(next).indexOf('confirm') !== -1) {
+        showFormMsg('初回のため、' + CONTACT_EMAIL + ' に確認メールを送りました。メール内のリンクをクリックすると、以降のお問い合わせが届きます。', true);
+        return;
+      }
+      throw new Error((data.errors && data.errors[0] && data.errors[0].message) || data.error || '送信に失敗しました');
     })
     .catch(function(){
       showFormMsg('送信できませんでした。時間をおいて再度お試しいただくか、' + CONTACT_EMAIL + ' まで直接ご連絡ください。', false);
