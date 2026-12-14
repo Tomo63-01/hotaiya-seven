@@ -629,7 +629,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   const form = document.getElementById('contactForm');
   const formMsg = document.getElementById('formMsg');
-  const submitBtn = document.getElementById('submitBtn');
   const THANKS_TEXT = 'お問い合わせいただきましてありがとうございます。内容を確認させていただきましてご連絡させていただきます。宜しくお願い致します。';
 
   function showFormMsg(text, ok){
@@ -644,19 +643,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     history.replaceState(null, '', location.pathname + '#contact');
   }
 
-  form.addEventListener('submit', function(e){
-    const honey = form.querySelector('[name="_gotcha"]');
-    if (honey && honey.value) {
-      e.preventDefault();
-      return;
-    }
-
+  form.addEventListener('submit', function(){
     const path = location.pathname.replace(/index\.html$/, '');
     const nextPath = path.charAt(path.length - 1) === '/' ? path : path + '/';
     document.getElementById('formNext').value = location.origin + nextPath + '?sent=1#contact';
     document.getElementById('formSubject').value = '【お問い合わせ】' + document.getElementById('category').value;
-    submitBtn.disabled = true;
-    submitBtn.textContent = '送信中...';
   });
 </script>
 
