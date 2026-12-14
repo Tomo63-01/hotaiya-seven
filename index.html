@@ -10,6 +10,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <!-- End Google Tag Manager -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="origin">
 <title>布袋屋SEVEN | ライツクリアランス&amp;新規事業開発</title>
 <meta name="description" content="布袋屋SEVEN合同会社は、放送・出版・広告で使う人物写真・映像・美術品・キャラクター・商標などの権利者交渉を代行するライツクリアランスと、コンテンツ・IPを活用した新規事業の立ち上げ・運用設計を支援する新規事業開発を行っています。">
 <link rel="canonical" href="https://tomo63-01.github.io/hotaiya-seven/">
@@ -552,6 +553,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div id="formMsg"></div>
       <form id="contactForm" action="https://formspree.io/f/mgayvnpb" method="POST">
         <input type="text" name="_gotcha" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="hidden" name="_subject" id="formSubject" value="【お問い合わせ】ホームページ">
+        <input type="hidden" name="_next" id="formNext" value="https://tomo63-01.github.io/hotaiya-seven/?sent=1#contact">
         <div class="two-col">
           <div class="form-row">
             <label for="name">お名前 <span style="color:#c0392b">*</span></label>
@@ -627,8 +630,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   const form = document.getElementById('contactForm');
   const formMsg = document.getElementById('formMsg');
   const submitBtn = document.getElementById('submitBtn');
-  const CONTACT_EMAIL = 'kudo.hotei7@gmail.com';
-  const FORM_ENDPOINT = 'https://formspree.io/f/mgayvnpb';
+  const THANKS_TEXT = 'お問い合わせいただきましてありがとうございます。内容を確認させていただきましてご連絡させていただきます。宜しくお願い致します。';
 
   function showFormMsg(text, ok){
     formMsg.textContent = text;
@@ -637,61 +639,24 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     formMsg.classList.toggle('err', !ok);
   }
 
+  if (new URLSearchParams(location.search).get('sent') === '1') {
+    showFormMsg(THANKS_TEXT, true);
+    history.replaceState(null, '', location.pathname + '#contact');
+  }
+
   form.addEventListener('submit', function(e){
-    e.preventDefault();
     const honey = form.querySelector('[name="_gotcha"]');
-    if (honey && honey.value) return;
+    if (honey && honey.value) {
+      e.preventDefault();
+      return;
+    }
 
-    const name = document.getElementById('name').value.trim();
-    const company = document.getElementById('companyName').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const tel = document.getElementById('tel').value.trim();
-    const category = document.getElementById('category').value;
-    const message = document.getElementById('message').value.trim();
-
-    const payload = new FormData();
-    payload.append('name', name);
-    payload.append('email', email);
-    payload.append('company', company || '(未記入)');
-    payload.append('tel', tel || '(未記入)');
-    payload.append('category', category);
-    payload.append('message', message);
-    payload.append('_subject', '【お問い合わせ】' + category);
-    payload.append('_replyto', email);
-
+    const path = location.pathname.replace(/index\.html$/, '');
+    const nextPath = path.charAt(path.length - 1) === '/' ? path : path + '/';
+    document.getElementById('formNext').value = location.origin + nextPath + '?sent=1#contact';
+    document.getElementById('formSubject').value = '【お問い合わせ】' + document.getElementById('category').value;
     submitBtn.disabled = true;
     submitBtn.textContent = '送信中...';
-
-    fetch(FORM_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Accept': 'application/json' },
-      body: payload
-    })
-    .then(function(res){ return res.text().then(function(text){ return { res: res, text: text }; }); })
-    .then(function(result){
-      var data = {};
-      try { data = JSON.parse(result.text); } catch (err) {
-        throw new Error('bad_response');
-      }
-      if (result.res.ok && data.ok) {
-        showFormMsg('お問い合わせいただきましてありがとうございます。内容を確認させていただきましてご連絡させていただきます。宜しくお願い致します。', true);
-        form.reset();
-        return;
-      }
-      var next = data.next;
-      if (next && String(next).indexOf('confirm') !== -1) {
-        showFormMsg('初回のため、' + CONTACT_EMAIL + ' に確認メールを送りました。メール内のリンクをクリックすると、以降のお問い合わせが届きます。', true);
-        return;
-      }
-      throw new Error((data.errors && data.errors[0] && data.errors[0].message) || data.error || '送信に失敗しました');
-    })
-    .catch(function(){
-      showFormMsg('送信できませんでした。時間をおいて再度お試しいただくか、' + CONTACT_EMAIL + ' まで直接ご連絡ください。', false);
-    })
-    .finally(function(){
-      submitBtn.disabled = false;
-      submitBtn.textContent = '送信する';
-    });
   });
 </script>
 
