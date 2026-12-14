@@ -551,10 +551,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
     <div class="contact-wrap">
       <div id="formMsg"></div>
-      <form id="contactForm" action="https://formspree.io/f/mgayvnpb" method="POST">
-        <input type="text" name="_gotcha" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <form id="contactForm" action="https://formsubmit.co/kudo.hotei7@gmail.com" method="POST">
+        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_template" value="table">
         <input type="hidden" name="_subject" id="formSubject" value="【お問い合わせ】ホームページ">
-        <input type="hidden" name="_next" id="formNext" value="https://tomo63-01.github.io/hotaiya-seven/?sent=1#contact">
         <div class="two-col">
           <div class="form-row">
             <label for="name">お名前 <span style="color:#c0392b">*</span></label>
@@ -643,11 +644,32 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     history.replaceState(null, '', location.pathname + '#contact');
   }
 
-  form.addEventListener('submit', function(){
-    const path = location.pathname.replace(/index\.html$/, '');
-    const nextPath = path.charAt(path.length - 1) === '/' ? path : path + '/';
-    document.getElementById('formNext').value = location.origin + nextPath + '?sent=1#contact';
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
     document.getElementById('formSubject').value = '【お問い合わせ】' + document.getElementById('category').value;
+    btn.disabled = true;
+    btn.textContent = '送信中...';
+    try {
+      const res = await fetch('https://formsubmit.co/ajax/kudo.hotei7@gmail.com', {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json().catch(function(){ return {}; });
+      if (res.ok && (data.success === true || data.success === 'true')) {
+        showFormMsg(THANKS_TEXT, true);
+        form.reset();
+        document.getElementById('formSubject').value = '【お問い合わせ】ホームページ';
+      } else {
+        showFormMsg('送信できませんでした。お手数ですが kudo.hotei7@gmail.com へ直接ご連絡ください。', false);
+      }
+    } catch (err) {
+      showFormMsg('送信できませんでした。お手数ですが kudo.hotei7@gmail.com へ直接ご連絡ください。', false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '送信する';
+    }
   });
 </script>
 
